@@ -301,6 +301,50 @@ knitr::kable(
 )
 ```
 
+### Spreidingsdiagrammen met regressielijn
+
+Elke stip is één buurt. `geom_smooth(method = "lm")` tekent de rechte lijn die het best door de stippen past. De grijze band eromheen is het 95%-betrouwbaarheidsinterval van die lijn.
+
+Let op waar `colour = stadsdeel` staat: alleen bij `geom_point()`. Daardoor krijgen de **stippen** een kleur per stadsdeel, maar komt er **één lijn** voor alle buurten samen.
+
+**Leefbaarheid en eenzaamheid**
+
+```{r spreiding_lbm}
+ggplot(analyse_compleet, aes(x = lbm, y = eenzaam)) +
+  geom_point(aes(colour = stadsdeel), size = 2) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "black") +
+  labs(x = "Leefbaarheidsscore 2024 (Leefbaarometer)",
+       y = "Eenzaam (% volwassenen, 2024)",
+       colour = "Stadsdeel",
+       title = "Figuur 1. Leefbaarheid en eenzaamheid per buurt")
+```
+
+**WOZ-waarde en eenzaamheid**
+
+```{r spreiding_woz}
+ggplot(analyse_compleet, aes(x = woz, y = eenzaam)) +
+  geom_point(aes(colour = stadsdeel), size = 2) +
+  geom_smooth(method = "lm", formula = y ~ x, colour = "black") +
+  labs(x = "Gemiddelde WOZ-waarde 2024 (x 1.000 euro)",
+       y = "Eenzaam (% volwassenen, 2024)",
+       colour = "Stadsdeel",
+       title = "Figuur 2. WOZ-waarde en eenzaamheid per buurt")
+```
+
+**Een lijn per stadsdeel** (hoort bij deelvraag 4: verschilt de samenhang per stadsdeel?)
+
+Nu staat `colour = stadsdeel` bovenaan in `aes()`. Dan geldt de kleur voor de stippen én de lijn, dus krijg je twee lijnen.
+
+```{r spreiding_lbm_per_stadsdeel}
+ggplot(analyse_compleet, aes(x = lbm, y = eenzaam, colour = stadsdeel)) +
+  geom_point(size = 2) +
+  geom_smooth(method = "lm", formula = y ~ x) +
+  labs(x = "Leefbaarheidsscore 2024 (Leefbaarometer)",
+       y = "Eenzaam (% volwassenen, 2024)",
+       colour = "Stadsdeel",
+       title = "Figuur 3. Leefbaarheid en eenzaamheid, per stadsdeel")
+```
+
 ## 3.2 Aannames
 
 Voor een t-toets (en later regressie) willen we weten: hoe zijn de variabelen verdeeld, en zijn er uitschieters? Net als bij de kittens: eerst kijken, dan toetsen.
