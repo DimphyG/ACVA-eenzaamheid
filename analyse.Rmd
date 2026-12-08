@@ -30,7 +30,7 @@ Zie je hier je datasets staan? Dan kan R ze vinden.
 
 ## 1.1 Eenzaamheid inladen
 
-**Bron:** CBS StatLine, tabel 50150NED "Gezondheid per wijk en buurt; 2012/2016/2020/2022/2024 (indeling 2024)". Gezondheidsmonitor Volwassenen en Ouderen 2024, GGD'en/CBS/RIVM, bewerking volgens de SMAP-methodiek van RIVM. Gedownload op 19 november 2026.
+**Bron:** RIVM StatLine, tabel 50150NED "Gezondheid per wijk en buurt; 2012/2016/2020/2022/2024 (indeling 2024)". Gezondheidsmonitor Volwassenen en Ouderen 2024, GGD'en/CBS/RIVM, bewerking volgens de SMAP-methodiek van RIVM. Gedownload op 19 november 2026.
 
 Het bestand gebruikt een puntkomma tussen de kolommen, maar een **punt** als decimaalteken (47.2). Daarom geen `read_csv2()`, want die leest 47.2 als 472. We gebruiken `read_delim()` en zeggen zelf welk teken tussen de kolommen staat. Alles lezen we eerst als tekst (`"c"`), omdat er spaties rond de waarden staan.
 
@@ -212,6 +212,88 @@ ggplot(analyse_compleet, aes(x = woz, y = eenzaam, colour = stadsdeel)) +
        colour = "Stadsdeel")
 ```
 
+## 1.9 Soorten eenzaamheid: sterk, matig, emotioneel en sociaal
+
+**Bron:** dezelfde RIVM-tabel 50150NED, nu met de onderwerpen *Sterk eenzaam*, *Emotioneel eenzaam* en *Sociaal eenzaam*. Opgehaald via de open-data-koppeling (OData) van StatLine op 8 december 2026.
+
+Deze keer downloaden we niet met de hand. R haalt de cijfers zelf op, maar alleen voor de buurten in Zuid (K) en Zuidoost (T), volwassenen (`20300`), de waarde zelf (`MW00000`) en het jaar 2024. De eerste keer slaat R het resultaat op in `data/`. Daarna leest R gewoon dat bestand, ook zonder internet.
+
+```{r soorten_ophalen}
+bestand_soorten <- "data/rivm_eenzaamheid_soorten_zuid_zuidoost_2024.csv"
+
+if (!file.exists(bestand_soorten)) {
+  url <- paste0(
+    "https://dataderden.cbs.nl/ODataApi/odata/50150NED/TypedDataSet?$format=json",
+    "&$filter=(startswith(WijkenEnBuurten,%27BU0363K%27)%20or%20startswith(WijkenEnBuurten,%27BU0363T%27))",
+    "%20and%20startswith(Leeftijd,%2720300%27)",
+    "%20and%20startswith(Marges,%27MW00000%27)",
+    "%20and%20startswith(Perioden,%272024%27)",
+    "&$select=WijkenEnBuurten,Eenzaam_25,SterkEenzaam_26,EmotioneelEenzaam_27,SociaalEenzaam_28"
+  )
+  jsonlite::fromJSON(url)$value |>
+    write_csv(bestand_soorten)
+}
+
+soorten <- read_csv(bestand_soorten) |>
+  transmute(
+    buurtcode          = trimws(WijkenEnBuurten),
+    sterk_eenzaam      = SterkEenzaam_26,
+    emotioneel_eenzaam = EmotioneelEenzaam_27,
+    sociaal_eenzaam    = SociaalEenzaam_28
+  )
+
+nrow(soorten)   # moet 122 zijn
+```
+
+Koppelen aan de rest. **Matig eenzaam** staat niet in de tabel, maar is *eenzaam* min *sterk eenzaam*.
+
+```{r soorten_koppelen}
+analyse_data <- analyse_data |>
+  left_join(soorten, by = "buurtcode") |>
+  mutate(matig_eenzaam = eenzaam - sterk_eenzaam)
+
+analyse_compleet <- analyse_data |>
+  filter(!is.na(eenzaam), !is.na(lbm), !is.na(woz))
+
+nrow(analyse_compleet)   # nog steeds 102
+```
+
+## 1.10 Leefbaarheidsklassen
+
+De Leefbaarometer deelt de score in negen klassen in (Mandemakers et al., 2021, Tabel 7.1, p. 92). Met `cut()` maken we van het getal `lbm` zo'n klasse. `breaks` zijn de grenzen, `labels` de namen.
+
+```{r klassen}
+analyse_compleet <- analyse_compleet |>
+  mutate(
+    lbm_klasse = cut(
+      lbm,
+      breaks = c(-Inf, 3.67, 3.74, 3.81, 3.93, 3.99, 4.11, 4.19, 4.27, Inf),
+      labels = c("Zeer onvoldoende", "Ruim onvoldoende", "Onvoldoende",
+                 "Zwak", "Voldoende", "Ruim voldoende",
+                 "Goed", "Zeer goed", "Uitstekend")
+    )
+  )
+
+count(analyse_compleet, lbm_klasse)
+```
+
+Een paar klassen hebben maar 1 tot 3 buurten. Daarom maken we ook een indeling in vijf groepen. Met `case_when()` zeg je per regel: als dit, dan die groep.
+
+```{r klassen_vijf}
+analyse_compleet <- analyse_compleet |>
+  mutate(
+    lbm_groep = case_when(
+      lbm_klasse %in% c("Zeer onvoldoende", "Ruim onvoldoende", "Onvoldoende") ~ "1. Onvoldoende of lager",
+      lbm_klasse == "Zwak"                                                     ~ "2. Zwak",
+      lbm_klasse %in% c("Voldoende", "Ruim voldoende", "Goed")                 ~ "3. Voldoende tot goed",
+      lbm_klasse == "Zeer goed"                                                ~ "4. Zeer goed",
+      lbm_klasse == "Uitstekend"                                               ~ "5. Uitstekend"
+    )
+  )
+
+count(analyse_compleet, lbm_groep)
+```
+
 # Deel 2 - Methoden
 
 ## 2.1 Populatie
@@ -298,6 +380,55 @@ knitr::kable(
   digits     = 2,
   format.args = list(decimal.mark = ",", big.mark = "."),
   caption    = "Tabel 2. Beschrijvende statistiek per stadsdeel (2024)"
+)
+```
+
+### Eenzaamheid per leefbaarheidsklasse
+
+Leefbaarheid in de rijen, eenzaamheid als uitkomst in de kolommen. Per klasse: hoeveel buurten, uit welk stadsdeel, en het gemiddelde percentage per soort eenzaamheid.
+
+Eerst één samenvattingsfunctie, zodat we hem twee keer kunnen gebruiken (voor 9 klassen en voor 5 groepen):
+
+```{r tabel_klassen_functie}
+vat_samen <- function(data) {
+  data |>
+    summarise(
+      Buurten               = n(),
+      Zuid                  = sum(stadsdeel == "Zuid"),
+      Zuidoost              = sum(stadsdeel == "Zuidoost"),
+      `Eenzaam (%)`         = mean(eenzaam),
+      `Sterk eenzaam (%)`   = mean(sterk_eenzaam),
+      `Matig eenzaam (%)`   = mean(matig_eenzaam),
+      `Emotioneel eenzaam (%)` = mean(emotioneel_eenzaam),
+      `Sociaal eenzaam (%)` = mean(sociaal_eenzaam),
+      .groups = "drop"
+    )
+}
+```
+
+```{r tabel_klassen_negen}
+tabel_klassen <- analyse_compleet |>
+  group_by(Leefbaarheidsklasse = lbm_klasse) |>
+  vat_samen()
+
+knitr::kable(
+  tabel_klassen,
+  digits      = 1,
+  format.args = list(decimal.mark = ","),
+  caption     = "Tabel 3. Gemiddelde eenzaamheid per leefbaarheidsklasse (Leefbaarometer 2024, 9 klassen)"
+)
+```
+
+```{r tabel_klassen_vijf}
+tabel_groepen <- analyse_compleet |>
+  group_by(Leefbaarheid = lbm_groep) |>
+  vat_samen()
+
+knitr::kable(
+  tabel_groepen,
+  digits      = 1,
+  format.args = list(decimal.mark = ","),
+  caption     = "Tabel 4. Gemiddelde eenzaamheid per leefbaarheidsgroep (5 groepen)"
 )
 ```
 

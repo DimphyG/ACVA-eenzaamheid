@@ -11,7 +11,7 @@ In hoeverre hangt de leefbaarheid van een buurt samen met het percentage eenzame
 
 | Rol | Variabele | Bron |
 |----|----|----|
-| Afhankelijke variabele | Eenzaamheid: % eenzame volwassenen per buurt, 2024 | Gezondheidsmonitor Volwassenen en Ouderen 2024 (GGD'en/CBS/RIVM), CBS-tabel 50150NED |
+| Afhankelijke variabele | Eenzaamheid: % eenzame volwassenen per buurt, 2024 | Gezondheidsmonitor Volwassenen en Ouderen 2024 (GGD'en/CBS/RIVM), RIVM StatLine-tabel 50150NED (dezelfde cijfers als de Buurtatlas van RIVM) |
 | Onafhankelijke variabele | Leefbaarheidsscore per buurt, 2024 | Leefbaarometer 3.0, meting 2024 (ministerie van BZK) |
 | Controlevariabele | Gemiddelde WOZ-waarde van woningen per buurt, 2024 | CBS, Kerncijfers wijken en buurten 2024 |
 
@@ -34,7 +34,8 @@ Eenheid van analyse: de buurt. In de analyse zitten 102 buurten (64 in Zuid, 38 
 |----|----|
 | `analyse.Rmd` | Alle code: inladen, koppelen, grafieken, tabellen en toetsen |
 | `analyse.html` | Het geknitte resultaat van `analyse.Rmd`: download en open in je browser |
-| `data/50150NED_UntypedDataSet_20261119121801.csv` | Eenzaamheid per buurt (CBS StatLine, gedownload 19-11-2026) |
+| `data/50150NED_UntypedDataSet_20261119121801.csv` | Eenzaamheid per buurt (RIVM StatLine, gedownload 19-11-2026) |
+| `data/rivm_eenzaamheid_soorten_zuid_zuidoost_2024.csv` | Sterk, emotioneel en sociaal eenzaam per buurt in Zuid en Zuidoost (RIVM StatLine, door R opgehaald via OData) |
 | `data/leefbaarometer_buurten_2002_2024.csv` | Leefbaarheidsscores per buurt (Leefbaarometer, gedownload 25-11-2026) |
 | `data/kwb2024.xlsx` | Kerncijfers wijken en buurten 2024 met de WOZ-waarde (CBS, gedownload 25-11-2026) |
 
