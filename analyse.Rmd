@@ -1,4 +1,4 @@
----
+K---
 title: "Leefbaarheid en eenzaamheid in Amsterdam Zuid en Zuidoost"
 author: "Namen en studentnummers hier"
 date: "`r Sys.Date()`"
@@ -545,3 +545,12 @@ t.test(woz ~ stadsdeel, data = analyse_compleet)
 - Deelvraag 2: `lm(eenzaam ~ lbm, data = analyse_compleet)` (enkelvoudige regressie, H12)
 - Hoofdvraag met controle: `lm(eenzaam ~ lbm + woz, data = analyse_compleet)` (meervoudige regressie, H13)
 - Deelvraag 4: `lm(eenzaam ~ lbm * stadsdeel, data = analyse_compleet)` (interactie, H13)
+
+```{r}
+model <- lm(eenzaam ~ lbm, data = analyse_compleet)
+summary(model)
+
+model <- lm(eenzaam ~ lbm + woz, data = analyse_compleet)
+summary(model)
+```
+
